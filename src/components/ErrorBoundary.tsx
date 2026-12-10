@@ -2,7 +2,20 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import AlertTitle from '@mui/material/AlertTitle'
 import Box from '@mui/material/Box'
-import { messages } from '@/i18n'
+import { useMessages } from '@/i18n'
+import { layout } from '@/theme/tokens'
+
+function ErrorFallback({ error }: { error: Error }) {
+  const messages = useMessages()
+  return (
+    <Box sx={{ p: 3, maxWidth: layout.contentMaxWidth, mx: 'auto' }}>
+      <Alert severity="error">
+        <AlertTitle>{messages.common.genericError}</AlertTitle>
+        {import.meta.env.DEV ? error.message : null}
+      </Alert>
+    </Box>
+  )
+}
 
 interface ErrorBoundaryState {
   error: Error | null
@@ -21,14 +34,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
   }
 
   override render() {
-    if (!this.state.error) return this.props.children
-    return (
-      <Box sx={{ p: 3, maxWidth: 640, mx: 'auto' }}>
-        <Alert severity="error">
-          <AlertTitle>{messages.common.genericError}</AlertTitle>
-          {import.meta.env.DEV ? this.state.error.message : null}
-        </Alert>
-      </Box>
-    )
+    return this.state.error ? <ErrorFallback error={this.state.error} /> : this.props.children
   }
 }

@@ -14,7 +14,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { MessageForm } from '@/components/MessageForm'
 import type { Reply } from '@/domain/models'
 import { formatRelativeTime } from '@/domain/time'
-import { useMessages } from '@/i18n'
+import { useNow } from '@/hooks/useNow'
+import { useLocale, useMessages } from '@/i18n'
 
 interface RepliesSectionProps {
   replies: Reply[]
@@ -38,6 +39,8 @@ export function RepliesSection({
   onDelete,
 }: RepliesSectionProps) {
   const messages = useMessages()
+  const { intlLocale } = useLocale()
+  const now = useNow()
   const [open, setOpen] = useState(false)
   const [toDelete, setToDelete] = useState<Reply | null>(null)
 
@@ -82,7 +85,7 @@ export function RepliesSection({
                           <Chip size="small" color="primary" label={messages.common.admin} />
                         ) : null}
                         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                          {formatRelativeTime(reply.createdAt)}
+                          {formatRelativeTime(reply.createdAt, now, intlLocale)}
                         </Typography>
                       </Stack>
                       <Typography

@@ -10,13 +10,19 @@ import type { ThemeMode } from './tokens'
 
 const isThemeMode = (value: unknown): value is ThemeMode => value === 'light' || value === 'dark'
 
-export function ThemeModeProvider({ children }: { children: ReactNode }) {
+interface ThemeModeProviderProps {
+  children: ReactNode
+  /** Fuerza un modo (p. ej. desde la barra de Storybook) e ignora la preferencia guardada. */
+  forcedMode?: ThemeMode
+}
+
+export function ThemeModeProvider({ children, forcedMode }: ThemeModeProviderProps) {
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   const [storedMode, setStoredMode] = useState<ThemeMode | null>(() => {
     const value = readStorage(STORAGE_KEYS.themeMode)
     return isThemeMode(value) ? value : null
   })
-  const mode: ThemeMode = storedMode ?? (prefersDark ? 'dark' : 'light')
+  const mode: ThemeMode = forcedMode ?? storedMode ?? (prefersDark ? 'dark' : 'light')
 
   const toggleMode = useCallback(() => {
     const next: ThemeMode = mode === 'light' ? 'dark' : 'light'

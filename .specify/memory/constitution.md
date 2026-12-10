@@ -3,7 +3,7 @@
 > Principios no negociables. Todo `spec.md`, `plan.md` y `tasks.md` debe cumplirlos.
 > Si un cambio necesita romper un principio, primero se enmienda este documento (ver "Gobernanza").
 
-**Versión:** 1.0.0 · **Ratificada:** 2026-12-10 · **Última enmienda:** 2026-12-10
+**Versión:** 1.0.1 · **Ratificada:** 2026-12-10 · **Última enmienda:** 2026-12-10 (stack: Storybook aprobado; textos por idioma en `src/i18n/locales/`)
 
 ## Principios
 
@@ -45,7 +45,7 @@
 
 ### VI. Textos centralizados
 
-- Todo texto visible al usuario vive en `src/i18n/es.ts`. Ningún string de UI hardcodeado en componentes.
+- Todo texto visible al usuario vive en los archivos de idioma de `src/i18n/locales/` (hoy solo `es.ts`). Ningún string de UI hardcodeado en componentes.
 
 ### VII. Calidad verificable
 
@@ -54,8 +54,8 @@
 
 ## Stack aprobado
 
-React 19 · TypeScript · Vite · MUI · Firebase (Auth + Firestore) · React Router · Vitest + Testing Library.
-Ver la lista exacta de paquetes en `specs/001-live-qa/plan.md` → "Dependencias aprobadas".
+React 19 · TypeScript · Vite · MUI · Firebase (Auth + Firestore) · React Router · Vitest + Testing Library · Storybook.
+Ver la lista exacta de paquetes en `specs/001-live-qa/plan.md` y `specs/002-dx-playground-i18n/plan.md` → "Dependencias aprobadas".
 
 ## Gobernanza
 

@@ -1,12 +1,9 @@
 import type { ReactElement } from 'react'
 import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { NotificationProvider } from '@/components/notifications/NotificationProvider'
-import { AuthProvider } from '@/features/auth/AuthProvider'
+import { AppProviders } from '@/app/AppProviders'
 import type { AuthGateway } from '@/services/auth/authGateway'
 import type { Repositories } from '@/services/repositories/types'
-import { RepositoriesProvider } from '@/services/RepositoriesProvider'
-import { ThemeModeProvider } from '@/theme/ThemeModeProvider'
 
 interface Options {
   path: string
@@ -30,14 +27,8 @@ export function renderWithProviders(
     },
   )
   return render(
-    <ThemeModeProvider>
-      <NotificationProvider>
-        <AuthProvider gateway={gateway}>
-          <RepositoriesProvider repositories={repositories}>
-            <RouterProvider router={router} />
-          </RepositoriesProvider>
-        </AuthProvider>
-      </NotificationProvider>
-    </ThemeModeProvider>,
+    <AppProviders gateway={gateway} repositories={repositories}>
+      <RouterProvider router={router} />
+    </AppProviders>,
   )
 }

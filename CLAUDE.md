@@ -24,7 +24,10 @@ Para una feature nueva, crea `specs/002-<nombre>/` y la rama `002-<nombre>`. Si 
 ## Comandos
 
 ```bash
-npm run dev            # Vite en :5173
+npm run dev            # Vite en :5173 (Firebase real o emuladores, según .env.local)
+npm run dev:playground # App completa con datos en memoria, sin Firebase ni .env
+npm run storybook      # Catálogo de componentes en :6006
+npm run build-storybook
 npm run dev:emulators  # Emuladores Auth/Firestore (requiere firebase-tools global + Java)
 npm run lint           # oxlint
 npm run typecheck      # tsc -b
@@ -45,9 +48,13 @@ src/features/<x>/  Componentes, hooks y páginas por feature.
 src/components/    UI genérica reutilizable, sin lógica de negocio.
 src/hooks/         Hooks genéricos (useSubscription, useAsyncAction…).
 src/theme/         ÚNICO lugar con colores/tipografía/espaciado (tokens.ts).
-src/i18n/es.ts     ÚNICO lugar con textos visibles.
-src/app/           Router, rutas, layout, composición de providers.
-src/test/          Factories, fakes en memoria y helpers de render.
+src/i18n/          Idiomas: locales/<código>.ts + registro en locales/index.ts + I18nProvider.
+src/app/           Router, rutas, layout y AppProviders (composición ÚNICA de providers).
+src/services/fake/ Backend y auth en memoria (tests, playground y Storybook).
+src/playground/    Modo demo (solo con --mode playground; fuera del build de producción).
+src/stories/       Fixtures compartidos de Storybook. Las stories van junto a su componente.
+src/test/          Factories y helpers de render.
+.storybook/        Configuración de Storybook (usa AppProviders + backend en memoria).
 tests/rules/       Tests de seguridad de Firestore.
 ```
 
@@ -60,15 +67,18 @@ tests/rules/       Tests de seguridad de Firestore.
 - **Lecturas en tiempo real:** usa `useSubscription` con un `subscribe` memoizado (`useCallback`).
 - **Mutaciones desde la UI:** envuélvelas con `useAsyncAction().run()` (estado pending + notificación de error).
 - **Estilos:** solo `sx`/tema de MUI. Nada de colores hex en componentes (excepción: el color de cada etiqueta, que es un dato).
-- **Textos:** agrégalos a `src/i18n/es.ts`. Nada de strings visibles en los componentes.
+- **Textos:** agrégalos a `src/i18n/locales/es.ts` (y a cada idioma registrado). Nada de strings visibles en los componentes. Lee los textos con `useMessages()` y el locale de `Intl` con `useLocale()`.
+- **Nuevo idioma:** crea `src/i18n/locales/<código>.ts` con tipo `Messages` y regístralo en `locales/index.ts`. El selector aparece solo cuando hay 2 o más idiomas.
 - **Contenido de usuarios:** siempre como texto plano. Prohibido `dangerouslySetInnerHTML`.
 - **Tipos:** `strict`, sin `any`. Los datos externos se parsean con `src/services/firestore/parsers.ts`.
 - **Componentes:** si un patrón aparece dos veces, se extrae. Prefiere slots/render props (ver `QuestionCard`, `QuestionList`).
-- **Tests de páginas:** usa `createFakeBackend()` + `createFakeAuthGateway()` + `renderWithProviders()`.
+- **Tests de páginas:** usa `createFakeBackend()` + `createFakeAuthGateway()` (de `@/services/fake/inMemoryBackend`) + `renderWithProviders()`.
+- **Componentes nuevos reutilizables:** agrega su `*.stories.tsx` al lado. `src/stories.test.tsx` renderiza todas las stories en `npm test`.
+- **Playground:** si agregas datos o pantallas, actualiza `src/playground/seed.ts` para que se puedan probar sin Firebase.
 
 ## Dependencias
 
-- Lista aprobada en `specs/001-live-qa/plan.md` → "Dependencias aprobadas".
+- Listas aprobadas en `specs/001-live-qa/plan.md` y `specs/002-dx-playground-i18n/plan.md` → "Dependencias aprobadas".
 - **Cualquier paquete nuevo requiere aprobación explícita del usuario.** Explica qué es, por qué hace falta y su nivel de adopción.
 - `npm audit` debe quedar en 0. `firebase-tools` no va en `package.json` (ver plan.md).
 

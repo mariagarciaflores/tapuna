@@ -29,6 +29,7 @@ export const COLLECTIONS = {
 } as const
 
 export const STORAGE_KEYS = {
-  participantName: 'live-qa:participant-name',
-  themeMode: 'live-qa:theme-mode',
+  participantName: 'tapuna:participant-name',
+  themeMode: 'tapuna:theme-mode',
+  locale: 'tapuna:locale',
 } as const

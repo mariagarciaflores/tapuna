@@ -4,7 +4,7 @@ import { ROUTES } from '@/app/routes'
 import type { Question } from '@/domain/models'
 import { createDefaultSettings } from '@/domain/settings'
 import type { AppUser } from '@/services/auth/authGateway'
-import { createFakeAuthGateway, createFakeBackend } from '@/test/fakes'
+import { createFakeAuthGateway, createFakeBackend } from '@/services/fake/inMemoryBackend'
 import { renderWithProviders } from '@/test/renderWithProviders'
 import { AdminSessionPage } from './AdminSessionPage'
 

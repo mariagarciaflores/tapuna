@@ -8,7 +8,7 @@ import { Link as RouterLink, Outlet } from 'react-router'
 import { ThemeToggleButton } from '@/components/ThemeToggleButton'
 import { useAuth } from '@/features/auth/authContext'
 import { UserMenu } from '@/features/auth/UserMenu'
-import { useMessages } from '@/i18n'
+import { LanguageSelector, useMessages } from '@/i18n'
 import { layout } from '@/theme/tokens'
 import { paths } from './routes'
 
@@ -38,6 +38,7 @@ export function AppLayout() {
             {messages.app.name}
           </Link>
           <Stack direction="row" spacing={0.5} sx={{ ml: 'auto', alignItems: 'center' }}>
+            <LanguageSelector />
             <ThemeToggleButton />
             <UserMenu />
           </Stack>

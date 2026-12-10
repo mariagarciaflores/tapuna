@@ -13,6 +13,16 @@ npm ci
 cp .env.example .env.local
 ```
 
+## 2. Playground (sin Firebase)
+
+```bash
+npm run dev:playground
+```
+
+Abre la app con una sesión de ejemplo. El botón **Playground** (abajo a la izquierda) cambia de identidad (admin, coadmin, participantes, sin sesión), lleva a cada pantalla y restablece los datos.
+
+Catálogo de componentes: `npm run storybook` (http://localhost:6006).
+
 ## 2a. Desarrollo local con emuladores (sin tocar tu proyecto real)
 
 En `.env.local`:
