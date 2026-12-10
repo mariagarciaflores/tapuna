@@ -37,3 +37,7 @@ ui-debug.log*
 
 # Tests
 coverage
+
+# Storybook
+storybook-static
+*storybook.log

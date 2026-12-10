@@ -22,5 +22,11 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "vitest.rules.config.ts", "tests/rules"]
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts",
+    "vitest.rules.config.ts",
+    "tests/rules",
+    ".storybook/main.ts"
+  ]
 }

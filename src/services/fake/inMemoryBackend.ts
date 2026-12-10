@@ -5,10 +5,10 @@ import type { Observer, Repositories } from '@/services/repositories/types'
 
 /**
  * Implementaciones en memoria de los repositorios y del gateway de auth.
- * Sirven para tests de integración de páginas sin Firebase (patrón Repository).
+ * Las usan los tests de integración, el playground y Storybook (patrón Repository).
  * No aplican reglas de seguridad: eso se prueba en tests/rules.
  */
-class FakeTable<T extends { id: string }> {
+export class FakeTable<T extends { id: string }> {
   private rows = new Map<string, T>()
   private listeners = new Set<() => void>()
 
@@ -28,6 +28,10 @@ class FakeTable<T extends { id: string }> {
   }
   delete(id: string) {
     this.rows.delete(id)
+    this.emit()
+  }
+  clear() {
+    this.rows.clear()
     this.emit()
   }
   observe<R>(select: (rows: T[]) => R, observer: Observer<R>) {
@@ -53,6 +57,8 @@ export interface FakeBackend {
   questions: FakeTable<Question & { sessionId: string }>
   labels: FakeTable<Label & { sessionId: string }>
   replies: FakeTable<Reply & { sessionId: string }>
+  /** Vacía todas las tablas. */
+  clear: () => void
 }
 
 export function createFakeBackend(): FakeBackend {
@@ -194,12 +200,28 @@ export function createFakeBackend(): FakeBackend {
     },
   }
 
-  return { repositories, sessions, admins, questions, labels, replies }
+  const clear = () => {
+    for (const table of [replies, questions, labels, admins, sessions]) table.clear()
+  }
+
+  return { repositories, sessions, admins, questions, labels, replies, clear }
 }
 
+const DEFAULT_GOOGLE_USER: AppUser = {
+  uid: 'google-uid',
+  email: 'admin@gmail.com',
+  displayName: 'Admin',
+  photoURL: null,
+  isGoogleUser: true,
+}
+
+export type FakeAuthGateway = AuthGateway & { setUser: (user: AppUser | null) => void }
+
+/** Auth falsa. `googleUser` es quien entra al pulsar "Iniciar sesión con Google". */
 export function createFakeAuthGateway(
   initialUser: AppUser | null = null,
-): AuthGateway & { setUser: (user: AppUser | null) => void } {
+  googleUser: AppUser = DEFAULT_GOOGLE_USER,
+): FakeAuthGateway {
   let user = initialUser
   const listeners = new Set<(user: AppUser | null) => void>()
   const setUser = (next: AppUser | null) => {
@@ -216,13 +238,7 @@ export function createFakeAuthGateway(
       }
     },
     async signInWithGoogle() {
-      setUser({
-        uid: 'google-uid',
-        email: 'admin@gmail.com',
-        displayName: 'Admin',
-        photoURL: null,
-        isGoogleUser: true,
-      })
+      setUser(googleUser)
     },
     async signInAnonymously() {
       const anonymous: AppUser = {

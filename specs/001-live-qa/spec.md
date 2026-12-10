@@ -199,7 +199,8 @@ Pantalla de proyección, encuestas, cerrar/archivar sesiones, eliminar sesiones,
 - P: ¿Quién puede ser admin? → R: Dueño + coadmins por sesión; cualquier cuenta de Google puede crear sesiones.
 - P: ¿Enfoque SDD? → R: Estructura compatible con GitHub Spec Kit.
 - P: ¿Dónde vive el código? → R: Repositorio en GitHub de `mariagarciaflores`.
-- P: ¿Nombre del participante? → _Sin respuesta; se asumió_ nombre opcional, como en Slido. **Pendiente de confirmar.**
-- P: ¿Idioma? → _Sin respuesta; se asumió_ solo español con textos centralizados. **Pendiente de confirmar.**
-- P: ¿Extras? → _Sin respuesta; se asumieron_ Firebase Emulators, Vitest (lógica + reglas) y CI. **Pendiente de confirmar.**
+- P: ¿Nombre del participante? → R: Opcional, como en Slido (confirmado).
+- P: ¿Idioma? → R: Español por ahora, con arquitectura para más idiomas (confirmado; ver spec 002).
+- P: ¿Extras? → R: Tests, playground (modo demo + Storybook) y CI (confirmado; ver spec 002).
+- P: ¿Nombre de la app? → R: Tapuna.
 - P: ¿Votos? → Según la captura de Slido: upvotes siempre activos, downvotes configurables.

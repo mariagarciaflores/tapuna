@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createDefaultSettings } from '@/domain/settings'
 import { ROUTES } from '@/app/routes'
-import { createFakeAuthGateway, createFakeBackend } from '@/test/fakes'
+import { createFakeAuthGateway, createFakeBackend } from '@/services/fake/inMemoryBackend'
 import { renderWithProviders } from '@/test/renderWithProviders'
 import { ParticipantSessionPage } from './ParticipantSessionPage'
 

@@ -74,7 +74,7 @@ Formato: `[ID] [P?] [Historia] Descripción (FR) → archivos`. `[X]` = hecho.
 - [x] T111 CI: lint, typecheck, tests, build, audit y reglas → `.github/workflows/ci.yml`
 - [x] T112 Documentación: quickstart, CLAUDE.md, README
 - [ ] T113 Ejecutar `npm run test:rules` en verde localmente o en CI (requiere Java + Firebase CLI)
-- [ ] T114 Confirmar las suposiciones pendientes de spec.md → "Aclaraciones"
+- [x] T114 Confirmar las suposiciones pendientes de spec.md → "Aclaraciones"
 
 ## Dependencias
 

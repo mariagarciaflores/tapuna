@@ -9,7 +9,8 @@ import Typography from '@mui/material/Typography'
 import type { Label, Question } from '@/domain/models'
 import { formatRelativeTime } from '@/domain/time'
 import { LabelChip } from '@/features/labels/LabelChip'
-import { useMessages } from '@/i18n'
+import { useNow } from '@/hooks/useNow'
+import { useLocale, useMessages } from '@/i18n'
 
 interface QuestionCardProps {
   question: Question
@@ -37,6 +38,8 @@ export function QuestionCard({
   footer,
 }: QuestionCardProps) {
   const messages = useMessages()
+  const { intlLocale } = useLocale()
+  const now = useNow()
   const author = question.authorName ?? messages.common.anonymous
 
   return (
@@ -56,7 +59,7 @@ export function QuestionCard({
                 {author}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                {formatRelativeTime(question.createdAt)}
+                {formatRelativeTime(question.createdAt, now, intlLocale)}
                 {question.isEdited ? ` · ${messages.common.edited}` : ''}
               </Typography>
               {isOwn ? (

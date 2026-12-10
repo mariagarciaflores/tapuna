@@ -1,10 +1,12 @@
 /**
- * Todos los textos visibles de la app. Para agregar otro idioma, crea un archivo
- * con la misma forma (`Messages`) y cámbialo en `src/i18n/index.ts`.
+ * Textos en español (idioma por defecto). Para agregar otro idioma:
+ * 1. Crea `src/i18n/locales/<código>.ts` exportando un objeto de tipo `Messages`.
+ * 2. Regístralo en `src/i18n/locales/index.ts`.
+ * El tipo `Messages` obliga a traducir todas las claves.
  */
 export const es = {
   app: {
-    name: 'Live Q&A',
+    name: 'Tapuna',
     tagline: 'Preguntas y respuestas en vivo para tus charlas y meetups',
   },
   common: {
@@ -29,6 +31,9 @@ export const es = {
   theme: {
     toggleToDark: 'Cambiar a tema oscuro',
     toggleToLight: 'Cambiar a tema claro',
+  },
+  language: {
+    label: 'Idioma',
   },
   auth: {
     signInWithGoogle: 'Iniciar sesión con Google',
@@ -207,6 +212,26 @@ export const es = {
   },
   notFound: {
     title: 'Página no encontrada',
+  },
+  playground: {
+    banner: 'Modo playground: datos de ejemplo en memoria, sin Firebase.',
+    panelTitle: 'Playground',
+    openPanel: 'Abrir el panel del playground',
+    identity: 'Ver la app como',
+    identities: {
+      owner: 'Admin (dueño)',
+      coadmin: 'Coadmin',
+      participantA: 'Participante A',
+      participantB: 'Participante B',
+      signedOut: 'Sin sesión',
+    },
+    shortcuts: 'Ir a',
+    goHome: 'Portada',
+    goParticipant: 'Sesión (participante)',
+    goAdmin: 'Sesión (admin)',
+    goDashboard: 'Mis sesiones',
+    reset: 'Restablecer datos',
+    resetDone: 'Datos de ejemplo restablecidos',
   },
 } as const
 
