@@ -1,0 +1,311 @@
+rules_version = '2';
+
+// Reglas de seguridad de Live Q&A.
+// Contrato: specs/001-live-qa/contracts/firestore-access.md
+// Modelo:   specs/001-live-qa/data-model.md
+// Los límites numéricos deben coincidir con src/domain/constants.ts.
+// Cada cambio aquí requiere tests en tests/rules/ (npm run test:rules).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Identidad
+    // ------------------------------------------------------------------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // Admins: solo cuentas de Google con correo verificado.
+    function isGoogleUser() {
+      return signedIn()
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', null) is string;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // ------------------------------------------------------------------
+    // Rutas y helpers de sesión
+    // ------------------------------------------------------------------
+    function sessionPath(sessionId) {
+      return /databases/$(database)/documents/sessions/$(sessionId);
+    }
+
+    function adminsPath(sessionId) {
+      return /databases/$(database)/documents/sessionAdmins/$(sessionId);
+    }
+
+    function codePath(code) {
+      return /databases/$(database)/documents/sessionCodes/$(code);
+    }
+
+    function questionPath(sessionId, questionId) {
+      return /databases/$(database)/documents/sessions/$(sessionId)/questions/$(questionId);
+    }
+
+    function isSessionAdmin(sessionId) {
+      return isGoogleUser()
+        && exists(adminsPath(sessionId))
+        && userEmail() in get(adminsPath(sessionId)).data.adminEmails;
+    }
+
+    function settingsOf(sessionId) {
+      return get(sessionPath(sessionId)).data.settings;
+    }
+
+    // ------------------------------------------------------------------
+    // Validaciones genéricas
+    // ------------------------------------------------------------------
+    function hasExactly(data, keys) {
+      return data.keys().hasOnly(keys) && data.keys().hasAll(keys);
+    }
+
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function isNow(value) {
+      return value == request.time;
+    }
+
+    function isStringBetween(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isValidMessage(text, sessionId) {
+      return text is string
+        && text.trim().size() >= 1
+        && text.size() <= settingsOf(sessionId).characterLimit;
+    }
+
+    function isValidAuthorName(name) {
+      return name == null || isStringBetween(name, 1, 50);
+    }
+
+    function isValidSettings(s) {
+      return s is map
+        && hasExactly(s, ['moderation', 'replies', 'characterLimit', 'labels', 'downvotes'])
+        && s.moderation is bool
+        && s.replies is bool
+        && s.labels is bool
+        && s.downvotes is bool
+        && s.characterLimit is int
+        && s.characterLimit >= 20
+        && s.characterLimit <= 1000;
+    }
+
+    function isValidSessionDetails(data) {
+      return isStringBetween(data.title, 1, 120)
+        && isStringBetween(data.description, 0, 500);
+    }
+
+    function isValidLabel(data) {
+      return isStringBetween(data.name, 1, 30)
+        && data.color is string
+        && data.color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    // ------------------------------------------------------------------
+    // sessions/{sessionId}
+    // ------------------------------------------------------------------
+    match /sessions/{sessionId} {
+      allow read: if signedIn();
+
+      // Se crea en el mismo batch que sessionAdmins y sessionCodes.
+      allow create: if isGoogleUser()
+        && hasExactly(request.resource.data,
+             ['title', 'description', 'code', 'ownerId', 'settings', 'createdAt'])
+        && request.resource.data.ownerId == uid()
+        && isValidSessionDetails(request.resource.data)
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && isValidSettings(request.resource.data.settings)
+        && isNow(request.resource.data.createdAt)
+        && getAfter(adminsPath(sessionId)).data.ownerId == uid()
+        && getAfter(codePath(request.resource.data.code)).data.sessionId == sessionId;
+
+      allow update: if isSessionAdmin(sessionId)
+        && onlyChanges(['title', 'description', 'settings'])
+        && isValidSessionDetails(request.resource.data)
+        && isValidSettings(request.resource.data.settings);
+
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // questions
+      // ----------------------------------------------------------------
+      match /questions/{questionId} {
+        function incoming() {
+          return request.resource.data;
+        }
+
+        function moderationOn() {
+          return settingsOf(sessionId).moderation == true;
+        }
+
+        // El autor edita su texto/nombre. Con moderación vuelve a revisión.
+        function isAuthorEdit() {
+          return resource.data.authorId == uid()
+            && resource.data.status != 'banned'
+            && onlyChanges(['text', 'authorName', 'isEdited', 'status', 'updatedAt'])
+            && isValidMessage(incoming().text, sessionId)
+            && isValidAuthorName(incoming().authorName)
+            && incoming().isEdited == true
+            && incoming().status == (moderationOn() ? 'pending' : resource.data.status)
+            && isNow(incoming().updatedAt);
+        }
+
+        // Un admin modera: estado, favorita y etiquetas.
+        function isAdminModeration() {
+          return isSessionAdmin(sessionId)
+            && onlyChanges(['status', 'isFavorite', 'labelIds', 'updatedAt'])
+            && incoming().status in ['pending', 'approved', 'banned']
+            && incoming().isFavorite is bool
+            && incoming().labelIds is list
+            && incoming().labelIds.size() <= 10
+            && isNow(incoming().updatedAt);
+        }
+
+        // Cada usuario solo puede agregar o quitar SU uid, sin duplicados.
+        function onlyOwnUidChanged(field) {
+          let before = resource.data[field].toSet();
+          let after = incoming()[field].toSet();
+          return incoming()[field] is list
+            && incoming()[field].size() == after.size()
+            && after.difference(before).union(before.difference(after)).hasOnly([uid()]);
+        }
+
+        function isVote() {
+          return resource.data.status == 'approved'
+            && onlyChanges(['upvoterIds', 'downvoterIds'])
+            && onlyOwnUidChanged('upvoterIds')
+            && onlyOwnUidChanged('downvoterIds')
+            && !(uid() in incoming().upvoterIds && uid() in incoming().downvoterIds)
+            && (settingsOf(sessionId).downvotes == true
+                || !(uid() in incoming().downvoterIds)
+                || uid() in resource.data.downvoterIds);
+        }
+
+        allow read: if signedIn()
+          && (resource.data.status == 'approved'
+              || resource.data.authorId == uid()
+              || isSessionAdmin(sessionId));
+
+        allow create: if signedIn()
+          && exists(sessionPath(sessionId))
+          && hasExactly(incoming(), ['text', 'authorId', 'authorName', 'status', 'isFavorite',
+               'labelIds', 'upvoterIds', 'downvoterIds', 'isEdited', 'createdAt', 'updatedAt'])
+          && incoming().authorId == uid()
+          && isValidMessage(incoming().text, sessionId)
+          && isValidAuthorName(incoming().authorName)
+          && incoming().status == (moderationOn() ? 'pending' : 'approved')
+          && incoming().isFavorite == false
+          && incoming().labelIds == []
+          && incoming().upvoterIds == []
+          && incoming().downvoterIds == []
+          && incoming().isEdited == false
+          && isNow(incoming().createdAt)
+          && isNow(incoming().updatedAt);
+
+        allow update: if signedIn() && (isAuthorEdit() || isAdminModeration() || isVote());
+
+        allow delete: if signedIn() && resource.data.authorId == uid();
+      }
+
+      // ----------------------------------------------------------------
+      // labels
+      // ----------------------------------------------------------------
+      match /labels/{labelId} {
+        allow read: if signedIn();
+
+        allow create: if isSessionAdmin(sessionId)
+          && hasExactly(request.resource.data, ['name', 'color', 'createdAt'])
+          && isValidLabel(request.resource.data)
+          && isNow(request.resource.data.createdAt);
+
+        allow update: if isSessionAdmin(sessionId)
+          && onlyChanges(['name', 'color'])
+          && isValidLabel(request.resource.data);
+
+        allow delete: if isSessionAdmin(sessionId);
+      }
+
+      // ----------------------------------------------------------------
+      // replies
+      // ----------------------------------------------------------------
+      match /replies/{replyId} {
+        allow read: if signedIn();
+
+        allow create: if signedIn()
+          && settingsOf(sessionId).replies == true
+          && hasExactly(request.resource.data,
+               ['questionId', 'text', 'authorId', 'authorName', 'isAdmin', 'createdAt'])
+          && request.resource.data.authorId == uid()
+          && request.resource.data.questionId is string
+          && get(questionPath(sessionId, request.resource.data.questionId)).data.status == 'approved'
+          && isValidMessage(request.resource.data.text, sessionId)
+          && isValidAuthorName(request.resource.data.authorName)
+          && request.resource.data.isAdmin == isSessionAdmin(sessionId)
+          && isNow(request.resource.data.createdAt);
+
+        allow update: if false;
+
+        allow delete: if signedIn()
+          && (resource.data.authorId == uid() || isSessionAdmin(sessionId));
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // sessionAdmins/{sessionId}: dueño + coadmins (privado para admins)
+    // ------------------------------------------------------------------
+    match /sessionAdmins/{sessionId} {
+      allow read: if isGoogleUser() && userEmail() in resource.data.adminEmails;
+
+      allow create: if isGoogleUser()
+        && !exists(sessionPath(sessionId))
+        && hasExactly(request.resource.data, ['ownerId', 'ownerEmail', 'adminEmails'])
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.ownerEmail == userEmail()
+        && request.resource.data.adminEmails == [userEmail()]
+        && getAfter(sessionPath(sessionId)).data.ownerId == uid();
+
+      // Solo el dueño gestiona coadmins y nunca puede quitarse a sí mismo.
+      allow update: if isGoogleUser()
+        && resource.data.ownerId == uid()
+        && onlyChanges(['adminEmails'])
+        && request.resource.data.adminEmails is list
+        && request.resource.data.adminEmails.size() >= 1
+        && request.resource.data.adminEmails.size() <= 20
+        && request.resource.data.adminEmails.toSet().size() == request.resource.data.adminEmails.size()
+        && resource.data.ownerEmail in request.resource.data.adminEmails;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // sessionCodes/{code}: código corto → sesión (sin enumeración)
+    // ------------------------------------------------------------------
+    match /sessionCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      // `create` sobre un código existente es un `update` → denegado: unicidad atómica.
+      allow create: if isGoogleUser()
+        && hasExactly(request.resource.data, ['sessionId'])
+        && request.resource.data.sessionId is string
+        && !exists(sessionPath(request.resource.data.sessionId))
+        && getAfter(sessionPath(request.resource.data.sessionId)).data.ownerId == uid()
+        && getAfter(sessionPath(request.resource.data.sessionId)).data.code == code;
+
+      allow update, delete: if false;
+    }
+  }
+}
